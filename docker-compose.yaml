@@ -1,0 +1,50 @@
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:latest
+    container_name: gitlab
+    hostname: gitlab.local
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://gitlab.local:8081'
+        puma['worker_processes'] = 0
+        sidekiq['concurrency'] = 10
+        prometheus_monitoring['enable'] = false
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - /srv/lab4/gitlab/config:/etc/gitlab
+      - /srv/lab4/gitlab/logs:/var/log/gitlab
+      - /srv/lab4/gitlab/data:/var/opt/gitlab
+    shm_size: "256m"
+    networks:
+      lab4:
+        aliases:
+          - gitlab.local
+
+  nexus:
+    image: sonatype/nexus3:latest
+    container_name: nexus
+    ports:
+      - "127.0.0.1:8082:8081"
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - /srv/lab4/nexus/data:/nexus-data
+    networks:
+      lab4:
+        aliases:
+          - nexus.local
+
+  runner:
+    image: gitlab/gitlab-runner:latest
+    container_name: gitlab-runner
+    restart: unless-stopped
+    volumes:
+      - /srv/lab4/runner/config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - lab4
+
+networks:
+  lab4:
+    name: lab4-net
+    driver: bridge
